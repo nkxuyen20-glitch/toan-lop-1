@@ -9,9 +9,7 @@
 :root{
   --bg:#fff4e0;--card:#ffffff;--tx:#3b3550;--pri:#ff8fab;--ok:#8fe3a0;--bad:#ffc2b0;--blue:#bde0fe;--yel:#ffe8a3;--line:#f1d9b5;
   --app-max:820px;--base-fs:19px;--grid-cols:2;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px)
+  box-sizing:border-box
 }
 /* Color Palettes */
 :root[data-palette="ocean"]{--bg:#eef7ff;--card:#ffffff;--tx:#1e3a5f;--pri:#3a86ff;--ok:#80ed99;--bad:#ffadad;--blue:#caf0f8;--yel:#fff3b0;--line:#bde0fe}
@@ -135,18 +133,22 @@ button:disabled{opacity:.48;cursor:default}
 
 /* Floating Control Bar & Drawer */
 .fab-bar{
-  position:fixed;right:14px;bottom:14px;z-index:1000;
-  display:flex;gap:8px;align-items:center
+  position:-webkit-sticky;position:sticky;top:0;z-index:1000;
+  display:flex;gap:8px;align-items:center;justify-content:flex-end;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+  background:var(--bg);border-bottom:3px solid var(--line)
 }
 .fab-btn{
-  min-height:48px;padding:8px 14px;border-radius:999px;
+  min-height:44px;padding:6px 14px;border-radius:999px;
   background:var(--pri);color:#fff;font-weight:700;font-size:.98rem;
-  box-shadow:0 4px 14px rgba(0,0,0,.22);border:3px solid #fff
+  box-shadow:0 3px 10px rgba(0,0,0,.18);border:3px solid #fff
 }
+@media (max-width:420px){.fab-btn{padding:6px 10px;font-size:.9rem}}
 .fab-btn.sec{background:var(--card);color:var(--tx);border-color:var(--line)}
 .cfg-panel{
-  position:fixed;right:14px;bottom:72px;z-index:1001;
-  width:min(350px,calc(100vw - 28px));
+  position:absolute;right:12px;top:calc(100% + 6px);z-index:1001;
+  max-height:calc(100vh - 90px);overflow-y:auto;
+  width:min(350px,calc(100vw - 24px));
   background:var(--card);border:3px solid var(--pri);border-radius:24px;
   padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);
   display:none
@@ -165,13 +167,10 @@ button:disabled{opacity:.48;cursor:default}
 </style>
 </head>
 <body>
-<div id="app"></div>
-
-<!-- Floating Quick Controls -->
+<!-- Thanh điều khiển dính trên cùng, luôn đi theo khi cuộn -->
 <div class="fab-bar">
   <button class="fab-btn sec" id="btn-snd" title="Bật/Tắt âm thanh">🔊 Âm thanh</button>
   <button class="fab-btn" id="btn-cfg">⚙️ Giao diện</button>
-</div>
 
 <div class="cfg-panel" id="cfg-panel">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -194,6 +193,16 @@ button:disabled{opacity:.48;cursor:default}
   </div>
 
   <div class="cfg-row">
+    <span class="cfg-lbl">📱 Kích thước thiết bị:</span>
+    <div class="cfg-grp" id="grp-dev">
+      <button data-v="auto">Tự động</button>
+      <button data-v="mobile">Điện thoại</button>
+      <button data-v="tablet">Máy tính bảng</button>
+      <button data-v="laptop">Laptop</button>
+    </div>
+  </div>
+
+  <div class="cfg-row">
     <span class="cfg-lbl">🔤 Cỡ chữ hiển thị:</span>
     <div class="cfg-grp" id="grp-fs">
       <button data-v="sm">Nhỏ</button>
@@ -210,10 +219,13 @@ button:disabled{opacity:.48;cursor:default}
     </div>
   </div>
 </div>
+</div>
+
+<div id="app"></div>
 
 <script>
 /* ================= 1. HỆ THỐNG ÂM THANH & GIỌNG ĐỌC ================= */
-var CFG = {theme:'light', palette:'candy', fsize:'md', sfx:true, tts:false};
+var CFG = {theme:'light', palette:'candy', fsize:'md', device:'auto', sfx:true, tts:false};
 try{Object.assign(CFG, JSON.parse(localStorage.getItem('toan1_cfg')||'{}'));}catch(e){}
 function saveCfg(){try{localStorage.setItem('toan1_cfg', JSON.stringify(CFG));}catch(e){}}
 
@@ -281,7 +293,7 @@ function applyCfg(){
   var r = document.documentElement;
   var w = window.innerWidth;
   var autoDev = w <= 560 ? 'mobile' : (w <= 960 ? 'tablet' : 'laptop');
-  r.setAttribute('data-device', autoDev);
+  r.setAttribute('data-device', CFG.device === 'auto' ? autoDev : CFG.device);
   r.setAttribute('data-theme', CFG.theme);
   if(CFG.palette === 'candy') r.removeAttribute('data-palette'); else r.setAttribute('data-palette', CFG.palette);
   r.setAttribute('data-fsize', CFG.fsize);
@@ -290,6 +302,7 @@ function applyCfg(){
   document.querySelectorAll('#grp-thm button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.theme); });
   document.querySelectorAll('#grp-pal button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.palette); });
   document.querySelectorAll('#grp-fs button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.fsize); });
+  document.querySelectorAll('#grp-dev button').forEach(function(b){ b.classList.toggle('act', b.dataset.v === CFG.device); });
 
   document.getElementById('tog-sfx').textContent = '🔔 Hiệu ứng: ' + (CFG.sfx ? 'Bật' : 'Tắt');
   document.getElementById('tog-sfx').classList.toggle('act', CFG.sfx);
@@ -315,6 +328,7 @@ window.addEventListener('resize', function(){ applyCfg(); });
 document.querySelectorAll('#grp-thm button').forEach(function(b){ b.onclick = function(){ CFG.theme = b.dataset.v; applyCfg(); }; });
 document.querySelectorAll('#grp-pal button').forEach(function(b){ b.onclick = function(){ CFG.palette = b.dataset.v; applyCfg(); }; });
 document.querySelectorAll('#grp-fs button').forEach(function(b){ b.onclick = function(){ CFG.fsize = b.dataset.v; applyCfg(); }; });
+document.querySelectorAll('#grp-dev button').forEach(function(b){ b.onclick = function(){ CFG.device = b.dataset.v; applyCfg(); }; });
 document.getElementById('tog-sfx').onclick = function(){ CFG.sfx = !CFG.sfx; applyCfg(); };
 document.getElementById('tog-tts').onclick = function(){
   CFG.tts = !CFG.tts;
